@@ -45,7 +45,7 @@ class ResultController extends Controller
             $validated,
             $bracketService
         ) {
-            $match = GameMatch::with(['entry1.team', 'entry2.team'])
+            $match = GameMatch::with(['entry1.team', 'entry2.team', 'tournament'])
                 ->lockForUpdate()
                 ->findOrFail($gameMatch->id);
 
@@ -67,6 +67,23 @@ class ResultController extends Controller
                 ]);
             }
 
+            // Best of 3 or 5: the scores are games won. The winner needs
+            // enough wins to take the series, and the loser must have fewer.
+            // Best of 1: any scores are fine, as long as they are not equal.
+            $bestOf = (int) ($match->tournament->best_of ?? 1);
+
+            if ($bestOf > 1) {
+                $winsNeeded = intdiv($bestOf, 2) + 1;
+                $high = max($validated['score1'], $validated['score2']);
+                $low = min($validated['score1'], $validated['score2']);
+
+                if ($high !== $winsNeeded || $low >= $winsNeeded) {
+                    throw ValidationException::withMessages([
+                        'score2' => "This is a best-of-{$bestOf} match. The winner needs {$winsNeeded} wins, and the loser must have fewer.",
+                    ]);
+                }
+            }
+
             MatchReport::create([
                 'game_match_id' => $match->id,
                 'reporter_id' => auth()->id(),
@@ -74,7 +91,7 @@ class ResultController extends Controller
                 'score2' => $validated['score2'],
             ]);
 
-            $reports = $match->reports()->get();
+            $reports = $match->reports()->orderBy('id')->get();
 
             if ($reports->count() === 2) {
                 $first = $reports[0];

@@ -1,4 +1,3 @@
-
 <x-app-layout>
     <x-slot name="header">
         <h2 class="font-semibold text-xl">Report Match Result</h2>
@@ -32,15 +31,15 @@
             </h3>
 
             <p class="mb-2">
-                **Player 1:** {{ $gameMatch->entry1?->display_name ?? 'TBD' }}
+                <strong>Player 1:</strong> {{ $gameMatch->entry1?->display_name ?? 'TBD' }}
             </p>
 
             <p class="mb-4">
-                **Player 2:** {{ $gameMatch->entry2?->display_name ?? 'TBD' }}
+                <strong>Player 2:</strong> {{ $gameMatch->entry2?->display_name ?? 'TBD' }}
             </p>
 
             <p class="mb-4">
-                **Status:** {{ ucfirst($gameMatch->status) }}
+                <strong>Status:</strong> {{ ucfirst($gameMatch->status) }}
             </p>
 
             <h4 class="font-semibold mb-2">Submitted Reports</h4>

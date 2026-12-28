@@ -41,6 +41,20 @@ class AvailabilityController extends Controller
             'end_time' => ['required', 'date_format:H:i', 'after:start_time'],
         ]);
 
+        // Stop the player from adding a time that overlaps one they already gave.
+        $overlaps = Availability::where('user_id', auth()->id())
+            ->where('tournament_id', $tournament->id)
+            ->whereDate('available_date', $validated['available_date'])
+            ->where('start_time', '<', $validated['end_time'])
+            ->where('end_time', '>', $validated['start_time'])
+            ->exists();
+
+        if ($overlaps) {
+            return back()
+                ->withErrors(['start_time' => 'This time overlaps a time you already submitted.'])
+                ->withInput();
+        }
+
         Availability::create([
             'user_id' => auth()->id(),
             'tournament_id' => $tournament->id,

@@ -55,6 +55,13 @@ class SchedulingService
                 ]);
             }
 
+            // NEW: a match that is already played (or disputed) cannot be scheduled.
+            if (!in_array($match->status, ['pending', 'ready'], true)) {
+                throw ValidationException::withMessages([
+                    'match' => 'Only matches that have not been played yet can be scheduled.',
+                ]);
+            }
+
             $entries = Entry::whereIn('id', [
                 $match->entry1_id,
                 $match->entry2_id,
