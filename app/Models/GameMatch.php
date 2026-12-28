@@ -11,6 +11,7 @@ class GameMatch extends Model
     protected $guarded = [];
 
     protected $casts = [
+        'completed_at' => 'datetime',
         'is_bye' => 'boolean',
         'slot1_empty' => 'boolean',
         'slot2_empty' => 'boolean',

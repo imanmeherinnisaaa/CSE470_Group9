@@ -116,4 +116,9 @@ Route::middleware(['auth', 'role:organizer'])->group(function () {
     Route::post('/tournaments/{tournament}/check-in/close', [CheckInController::class, 'close'])->name('checkin.close');
     Route::post('/matches/{match}/forfeit/{entry}', [CheckInController::class, 'forfeit'])->name('checkin.forfeit');
 });
+
+Route::middleware('auth')->get('/leaderboard',
+    [\App\Http\Controllers\LeaderboardController::class, 'index']
+)->name('leaderboard.index');
+
 require __DIR__.'/auth.php';
