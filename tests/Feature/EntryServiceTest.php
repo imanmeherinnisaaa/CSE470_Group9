@@ -14,7 +14,9 @@ use Tests\TestCase;
 
 /**
  * Sample cases from SRS section 8 for F2.
- * Adjust the required Tournament columns in tournament() to match F1's migration.
+ *
+ * The entry window uses the registration_opens_at / registration_closes_at
+ * columns, the same columns the tournament form and the rest of the app use.
  */
 class EntryServiceTest extends TestCase
 {
@@ -36,8 +38,8 @@ class EntryServiceTest extends TestCase
             'max_participants' => 2,
             'status' => 'registration',
             'entry_type' => 'solo',
-            'entry_opens_at' => now()->subDay(),
-            'entry_closes_at' => now()->addDay(),
+            'registration_opens_at' => now()->subDay(),
+            'registration_closes_at' => now()->addDay(),
         ], $overrides));
     }
 
@@ -129,8 +131,8 @@ class EntryServiceTest extends TestCase
 
     public function test_entry_outside_the_window_is_rejected(): void
     {
-        $closed = $this->tournament(['entry_closes_at' => now()->subHour()]);
-        $notYetOpen = $this->tournament(['entry_opens_at' => now()->addHour()]);
+        $closed = $this->tournament(['registration_closes_at' => now()->subHour()]);
+        $notYetOpen = $this->tournament(['registration_opens_at' => now()->addHour()]);
 
         foreach ([$closed, $notYetOpen] as $t) {
             try {
