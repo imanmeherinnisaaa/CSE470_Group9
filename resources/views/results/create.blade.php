@@ -90,8 +90,12 @@
                 </p>
             @elseif($gameMatch->status === 'conflicting')
                 <p class="text-red-700 mt-4">
-                    Reports disagree. This match requires review.
+                    Reports disagree. This match is in dispute.
                 </p>
+                <a href="{{ route('disputes.show', $gameMatch) }}"
+                   class="inline-block mt-3 bg-red-600 text-white px-4 py-2 rounded">
+                    Open dispute
+                </a>
             @endif
         </div>
     </div>

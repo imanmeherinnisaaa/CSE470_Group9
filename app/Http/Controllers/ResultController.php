@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\GameMatch;
 use App\Models\MatchReport;
 use App\Services\BracketService;
+use App\Services\DisputeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -67,9 +68,7 @@ class ResultController extends Controller
                 ]);
             }
 
-            // Best of 3 or 5: the scores are games won. The winner needs
-            // enough wins to take the series, and the loser must have fewer.
-            // Best of 1: any scores are fine, as long as they are not equal.
+            // Best of 3 or 5: the scores are games won. Best of 1: any different scores are fine.
             $bestOf = (int) ($match->tournament->best_of ?? 1);
 
             if ($bestOf > 1) {
@@ -103,9 +102,12 @@ class ResultController extends Controller
                 ) {
                     $match->update(['status' => 'conflicting']);
 
+                    // F9: open a dispute so both players can send evidence.
+                    app(DisputeService::class)->open($match);
+
                     return redirect()
                         ->route('matches.result.create', $match)
-                        ->with('error', 'The reports disagree. The match is marked as conflicting.');
+                        ->with('error', 'The reports disagree. The match is now in dispute.');
                 }
 
                 $winnerId = $first->score1 > $first->score2
