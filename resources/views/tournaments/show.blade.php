@@ -66,6 +66,17 @@
 
         <div class="flex flex-wrap gap-3">
 
+            <a href="{{ route('tournaments.entry.show', $tournament) }}"
+               class="px-4 py-2 font-semibold rounded"
+               style="background-color: #1f2937; color: white;">
+                Entry
+            </a>
+
+            <a href="{{ route('checkin.index', $tournament) }}"
+               class="px-4 py-2 font-semibold rounded"
+               style="background-color: #374151; color: white;">
+                Check-in
+            </a>
             {{-- Back --}}
             <a href="{{ route('tournaments.index') }}"
                style="background-color: #e5e7eb; color: #111827;"

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BracketController;
+use App\Http\Controllers\CheckInController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SeedingController;
 use App\Http\Controllers\SwissController;
@@ -103,4 +104,16 @@ Route::middleware('auth')->group(function () {
     Route::post('/teams/{team}/roster/substitute', [\App\Http\Controllers\RosterController::class, 'substitute'])->name('teams.roster.substitute');
 });
 
+
+// Check-in and No-Show Forfeits
+Route::middleware('auth')->group(function () {
+    Route::get('/tournaments/{tournament}/check-in', [CheckInController::class, 'index'])->name('checkin.index');
+    Route::post('/matches/{match}/check-in/{entry}', [CheckInController::class, 'checkIn'])->name('checkin.store');
+});
+
+Route::middleware(['auth', 'role:organizer'])->group(function () {
+    Route::post('/tournaments/{tournament}/check-in/open', [CheckInController::class, 'open'])->name('checkin.open');
+    Route::post('/tournaments/{tournament}/check-in/close', [CheckInController::class, 'close'])->name('checkin.close');
+    Route::post('/matches/{match}/forfeit/{entry}', [CheckInController::class, 'forfeit'])->name('checkin.forfeit');
+});
 require __DIR__.'/auth.php';
