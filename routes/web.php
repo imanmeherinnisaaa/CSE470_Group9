@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BracketController;
+use App\Http\Controllers\CheckInController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TournamentController;
 use Illuminate\Support\Facades\Route;
@@ -30,6 +31,18 @@ Route::middleware(['auth', 'role:organizer'])->group(function () {
 Route::middleware('auth')->group(function () {
     Route::resource('tournaments', TournamentController::class)->only(['index', 'show']);
     Route::get('/tournaments/{tournament}/bracket', [BracketController::class, 'show'])->name('bracket.show');
+});
+
+// ---- F7 Check-in and No-Show Forfeits (Authoy)
+Route::middleware('auth')->group(function () {
+    Route::get('/tournaments/{tournament}/check-in', [CheckInController::class, 'index'])->name('checkin.index');
+    Route::post('/matches/{match}/check-in/{entry}', [CheckInController::class, 'checkIn'])->name('checkin.store');
+});
+
+Route::middleware(['auth', 'role:organizer'])->group(function () {
+    Route::post('/tournaments/{tournament}/check-in/open', [CheckInController::class, 'open'])->name('checkin.open');
+    Route::post('/tournaments/{tournament}/check-in/close', [CheckInController::class, 'close'])->name('checkin.close');
+    Route::post('/matches/{match}/forfeit/{entry}', [CheckInController::class, 'forfeit'])->name('checkin.forfeit');
 });
 
 require __DIR__.'/auth.php';

@@ -14,6 +14,10 @@ class GameMatch extends Model
         'is_bye' => 'boolean',
         'slot1_empty' => 'boolean',
         'slot2_empty' => 'boolean',
+        'check_in_deadline' => 'datetime',
+        'entry1_checked_in_at' => 'datetime',
+        'entry2_checked_in_at' => 'datetime',
+        'is_forfeit' => 'boolean',
     ];
 
     public function tournament(): BelongsTo { return $this->belongsTo(Tournament::class); }
@@ -30,5 +34,26 @@ class GameMatch extends Model
         }
 
         return $this->{"slot{$slot}_empty"} ? 'BYE' : 'TBD';
+    }
+
+    /** Which slot (1 or 2) an entry occupies in this match, or null if it is not playing here. */
+    public function slotOf(int $entryId): ?int
+    {
+        if ((int) $this->entry1_id === $entryId) {
+            return 1;
+        }
+        if ((int) $this->entry2_id === $entryId) {
+            return 2;
+        }
+
+        return null;
+    }
+
+    /** True while the match is ready and its check-in deadline has not passed. */
+    public function isCheckInOpen(): bool
+    {
+        return $this->status === 'ready'
+            && $this->check_in_deadline !== null
+            && now()->lt($this->check_in_deadline);
     }
 }

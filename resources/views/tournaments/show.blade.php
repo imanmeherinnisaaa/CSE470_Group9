@@ -30,6 +30,7 @@
 
             @if ($tournament->isElimination())
                 <a href="{{ route('bracket.show', $tournament) }}" class="px-4 py-2 bg-gray-200 rounded">View bracket</a>
+                <a href="{{ route('checkin.index', $tournament) }}" class="px-4 py-2 bg-gray-200 rounded">Check-in</a>
             @endif
 
             @if (auth()->id() === $tournament->organizer_id)
