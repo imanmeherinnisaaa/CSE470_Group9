@@ -102,6 +102,9 @@ class ResultController extends Controller
 
                 $bracketService->advanceWinner($match->fresh(), $winnerId);
 
+                app(\App\Services\MatchRatingService::class)
+                    ->apply($match->fresh());
+
                 return redirect()
                     ->route('matches.result.create', $match)
                     ->with('success', 'Both reports agree! The result is confirmed and the winner advances.');
