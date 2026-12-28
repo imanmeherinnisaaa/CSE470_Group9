@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -491,6 +491,9 @@
                                 <th>Seed</th>
                                 <th>Participant / Team</th>
                                 <th>Points</th>
+                                <th>Head-to-Head</th>
+                                <th>Point Diff.</th>
+                                <th>Opponent Strength</th>
                                 <th>Bye Received</th>
                             </tr>
                         </thead>
@@ -511,6 +514,10 @@
                                     <td>
                                         <strong>{{ $participant['score'] }}</strong>
                                     </td>
+
+                                    <td>{{ $participant['head_to_head'] }}</td>
+                                    <td>{{ $participant['point_difference'] }}</td>
+                                    <td>{{ $participant['opponent_strength'] }}</td>
 
                                     <td>
                                         @if($participant['has_received_bye'])

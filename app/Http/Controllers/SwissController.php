@@ -76,15 +76,8 @@ class SwissController extends Controller
         }
         }
 
-        $standings = array_values($table);
-
-        usort($standings, function ($a, $b) {
-            return ($b['score'] <=> $a['score'])
-                ?: (($a['seed'] ?? PHP_INT_MAX) <=> ($b['seed'] ?? PHP_INT_MAX))
-                ?: ($a['id'] <=> $b['id']);
-        });
-
-        return $standings;
+        return app(\App\Services\StandingsService::class)
+            ->rank($table, $matches);
     }
 
     public function index()
