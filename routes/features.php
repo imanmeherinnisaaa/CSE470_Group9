@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DisputeController;
+use App\Http\Controllers\FlagController;
 use App\Http\Controllers\ModeratorController;
 use App\Http\Controllers\PlayerController;
 use Illuminate\Support\Facades\Route;
@@ -21,6 +22,13 @@ Route::middleware(['auth', 'role:moderator'])->group(function () {
 
     Route::post('/matches/{gameMatch}/dispute/ruling', [DisputeController::class, 'ruling'])
         ->name('disputes.ruling');
+
+    // F15 - Suspicious Result Detection
+    Route::get('/moderator/flags', [FlagController::class, 'index'])
+        ->name('flags.index');
+
+    Route::post('/flags/{flag}/review', [FlagController::class, 'review'])
+        ->name('flags.review');
 });
 
 // F14 - Player Profiles and Head-to-Head

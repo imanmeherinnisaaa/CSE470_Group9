@@ -88,6 +88,9 @@ class MatchRatingService
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+
+            // F15: check this result for suspicious patterns.
+            app(AnomalyDetectionService::class)->checkMatch($m);
         });
     }
 }
