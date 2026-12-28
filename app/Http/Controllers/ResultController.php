@@ -6,6 +6,7 @@ use App\Models\GameMatch;
 use App\Models\MatchReport;
 use App\Services\BracketService;
 use App\Services\DisputeService;
+use App\Services\MatchRatingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -120,6 +121,9 @@ class ResultController extends Controller
                 ]);
 
                 $bracketService->advanceWinner($match->fresh(), $winnerId);
+
+                // F10: update player ratings for this confirmed result.
+                app(MatchRatingService::class)->apply($match->fresh());
 
                 return redirect()
                     ->route('matches.result.create', $match)

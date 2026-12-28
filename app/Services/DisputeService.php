@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
  * F9 – Dispute Resolution Workflow.
  *
  * A conflicting result opens one dispute. Both players may add evidence until the deadline.
- * A moderator then picks the winner, and the bracket moves on as it would for a normal result.
+ * A moderator then picks the winner, and the bracket and ratings update as for a normal result.
  */
 class DisputeService
 {
@@ -105,6 +105,9 @@ class DisputeService
             // The bracket only moves a match forward from "ready", so set it back to ready first.
             $match->update(['status' => 'ready']);
             app(BracketService::class)->advanceWinner($match->fresh(), $winnerEntryId);
+
+            // F10: the ruling counts as the confirmed result, so update ratings too.
+            app(MatchRatingService::class)->apply($match->fresh());
 
             $dispute->update([
                 'status' => Dispute::RESOLVED,
