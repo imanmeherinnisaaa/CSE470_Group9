@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 
 \Illuminate\Support\Facades\Schedule::command('entries:promote-waitlist')->everyMinute();
 \Illuminate\Support\Facades\Schedule::command('rosters:sync-locks')->everyMinute();
+\Illuminate\Support\Facades\Schedule::command('tourneyforge:process-forfeits')->everyMinute()->withoutOverlapping();

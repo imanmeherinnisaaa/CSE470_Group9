@@ -68,10 +68,6 @@ class ScheduleController extends Controller
             ->route('schedule.index', $tournament)
             ->with('success', 'Match scheduled successfully.');
     }
-    
-    /**
-     * Create a station for the tournament.
-     */
     public function storeStation(Request $request, Tournament $tournament)
     {
         abort_unless($tournament->organizer_id === auth()->id(), 403);

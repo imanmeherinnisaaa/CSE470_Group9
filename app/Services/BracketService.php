@@ -71,6 +71,7 @@ class BracketService
         DB::transaction(function () use ($match, $winnerEntryId, $loserId) {
             $match->update([
                 'status' => 'completed',
+                'completed_at' => now(),
                 'winner_entry_id' => $winnerEntryId,
                 'loser_entry_id' => $loserId,
             ]);

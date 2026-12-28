@@ -37,7 +37,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/tournaments/{tournament}/availability', [\App\Http\Controllers\AvailabilityController::class, 'store'])
         ->name('availability.store');
 
-});
+    });
 
 // F1 - Tournament Configuration and F4 - Bracket Generation
 Route::middleware(['auth', 'role:organizer'])->group(function () {
@@ -48,17 +48,17 @@ Route::middleware(['auth', 'role:organizer'])->group(function () {
 
     // F6 - Match Scheduling
     Route::get('/tournaments/{tournament}/schedule', [\App\Http\Controllers\ScheduleController::class, 'index'])
-        ->name('schedule.index');
+       ->name('schedule.index');
 
     Route::post('/tournaments/{tournament}/schedule/assign', [\App\Http\Controllers\ScheduleController::class, 'assign'])
-        ->name('schedule.assign');
+       ->name('schedule.assign');
 
     Route::post('/tournaments/{tournament}/schedule/stations', [\App\Http\Controllers\ScheduleController::class, 'storeStation'])
-        ->name('schedule.stations.store');
+       ->name('schedule.stations.store');
 
     Route::post('/tournaments/{tournament}/schedule/time-slots', [\App\Http\Controllers\ScheduleController::class, 'storeTimeSlot'])
-        ->name('schedule.time-slots.store');
-});
+       ->name('schedule.time-slots.store');
+    });
 
 Route::middleware('auth')->group(function () {
     Route::resource('tournaments', TournamentController::class)->only(['index', 'show']);
@@ -104,6 +104,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/teams/{team}/roster/substitute', [\App\Http\Controllers\RosterController::class, 'substitute'])->name('teams.roster.substitute');
 });
 
+
 // Check-in and No-Show Forfeits
 Route::middleware('auth')->group(function () {
     Route::get('/tournaments/{tournament}/check-in', [CheckInController::class, 'index'])->name('checkin.index');
@@ -121,6 +122,4 @@ Route::middleware('auth')->get('/leaderboard',
 )->name('leaderboard.index');
 
 require __DIR__.'/auth.php';
-
-// F9 - Dispute Resolution (routes/features.php)
 require __DIR__.'/features.php';

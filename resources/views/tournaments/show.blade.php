@@ -108,6 +108,21 @@
         {{-- Navigation and action buttons --}}
         <div class="flex flex-wrap gap-3">
 
+<<<<<<< HEAD
+=======
+            <a href="{{ route('tournaments.entry.show', $tournament) }}"
+               class="px-4 py-2 font-semibold rounded"
+               style="background-color: #1f2937; color: white;">
+                Entry
+            </a>
+
+            <a href="{{ route('checkin.index', $tournament) }}"
+               class="px-4 py-2 font-semibold rounded"
+               style="background-color: #374151; color: white;">
+                Check-in
+            </a>
+            {{-- Back --}}
+>>>>>>> origin/fatema/rating-standings
             <a href="{{ route('tournaments.index') }}"
                style="display:inline-block;background:#374151;color:#ffffff;padding:10px 18px;border-radius:6px;font-weight:bold;text-decoration:none;">
                 Back to Tournaments
