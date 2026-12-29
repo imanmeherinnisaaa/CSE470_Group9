@@ -18,11 +18,12 @@
             <div class="col-span-2"><b>Rules:</b><p class="whitespace-pre-line">{{ $tournament->rules ?: '—' }}</p></div>
         </div>
 
-        <div class="flex gap-3">
+        <div class="flex flex-wrap gap-3">
             <a href="{{ route('tournaments.index') }}" class="px-4 py-2 bg-gray-200 rounded">Back</a>
             <a href="{{ route('tournaments.entry.show', $tournament) }}" class="px-4 py-2 bg-blue-600 text-white rounded">Entry</a>
             <a href="{{ route('ledger.show', $tournament) }}" class="px-4 py-2 bg-gray-200 rounded">Ledger</a>
             @if (auth()->id() === $tournament->organizer_id)
+                <a href="{{ route('schedule.index', $tournament) }}" class="px-4 py-2 bg-gray-200 rounded">Schedule</a>
                 @unless ($tournament->isLocked())
                     <a href="{{ route('tournaments.edit', $tournament) }}" class="px-4 py-2 bg-gray-200 rounded">Edit</a>
                 @endunless
@@ -31,7 +32,36 @@
                     @method('DELETE')
                     <button class="px-4 py-2 bg-red-600 text-white rounded">Delete</button>
                 </form>
+            @elseif ($isConfirmedParticipant)
+                <a href="{{ route('availability.index', $tournament) }}" class="px-4 py-2 bg-gray-200 rounded">Availability</a>
             @endif
         </div>
+
+        @if ($matches->isNotEmpty())
+            <div class="bg-white shadow rounded p-6 space-y-3 text-sm">
+                <h3 class="font-semibold text-base">Matches</h3>
+                @foreach ($matches as $match)
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+                        <div>
+                            <div class="font-medium">
+                                {{ $match->round?->name ?? 'Match' }} #{{ $match->match_number }}:
+                                {{ $match->entry1?->display_name ?? 'TBD' }} vs {{ $match->entry2?->display_name ?? 'TBD' }}
+                            </div>
+                            <div class="text-gray-600">
+                                @if ($match->timeSlot)
+                                    {{ $match->timeSlot->slot_date }} {{ $match->timeSlot->start_time }} - {{ $match->timeSlot->end_time }}
+                                    @if ($match->timeSlot->station)
+                                        | {{ $match->timeSlot->station->name }}
+                                    @endif
+                                @else
+                                    Not scheduled yet
+                                @endif
+                            </div>
+                        </div>
+                        <a href="{{ route('reschedule.show', $match) }}" class="px-3 py-1 bg-indigo-600 text-white rounded">Reschedule</a>
+                    </div>
+                @endforeach
+            </div>
+        @endif
     </div>
 </x-app-layout>

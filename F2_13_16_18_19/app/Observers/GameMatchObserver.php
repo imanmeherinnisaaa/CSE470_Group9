@@ -8,11 +8,11 @@ use App\Models\GameMatch;
 use App\Services\NotificationService;
 
 /**
- * F16 trigger: reacts to GameMatch status changes so the features that change a match
- * (F6 scheduling, F8 result reporting, F9 disputes) never need to know about notifications.
+ * F16 trigger: reacts to GameMatch changes so the features that update a match
+ * (F6 scheduling, F7 check-in, F8 result reporting, F9 disputes) never need to know about notifications.
  *
- * CONTRACT with the GameMatch model (owned by F4/F6/F8): columns entry_a_id, entry_b_id and status.
- * Status strings are the two constants below; change them here if your team uses different words.
+ * CONTRACT with the GameMatch model (owned by F4/F6/F7/F8): columns entry1_id, entry2_id, status,
+ * entry1_checked_in_at, and entry2_checked_in_at.
  */
 class GameMatchObserver
 {
@@ -24,6 +24,12 @@ class GameMatchObserver
     }
 
     public function updated(GameMatch $match): void
+    {
+        $this->notifyStatusChange($match);
+        $this->notifyOpponentCheckedIn($match);
+    }
+
+    private function notifyStatusChange(GameMatch $match): void
     {
         if (! $match->wasChanged('status')) {
             return;
@@ -46,11 +52,41 @@ class GameMatchObserver
         }
 
         $entries = Entry::with('user', 'team.captain')
-            ->whereIn('id', array_filter([$match->entry_a_id, $match->entry_b_id]))
+            ->whereIn('id', array_filter([$match->entry1_id, $match->entry2_id]))
             ->get();
 
         foreach ($entries as $entry) {
             $this->notifications->notifyEntry($entry, $type, $message, $match->id);
+        }
+    }
+
+    private function notifyOpponentCheckedIn(GameMatch $match): void
+    {
+        $checks = [
+            ['field' => 'entry1_checked_in_at', 'opponent_id' => $match->entry2_id],
+            ['field' => 'entry2_checked_in_at', 'opponent_id' => $match->entry1_id],
+        ];
+
+        foreach ($checks as $check) {
+            $field = $check['field'];
+            if (
+                ! $check['opponent_id']
+                || ! $match->wasChanged($field)
+                || $match->getOriginal($field) !== null
+                || $match->{$field} === null
+            ) {
+                continue;
+            }
+
+            $opponent = Entry::with('user', 'team.captain')->find($check['opponent_id']);
+            if ($opponent) {
+                $this->notifications->notifyEntry(
+                    $opponent,
+                    AppNotification::OPPONENT_CHECKED_IN,
+                    "Your opponent has checked in for match #{$match->id}.",
+                    $match->id
+                );
+            }
         }
     }
 }

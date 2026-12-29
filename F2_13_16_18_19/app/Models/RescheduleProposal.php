@@ -16,6 +16,7 @@ class RescheduleProposal extends Model
 
     protected $fillable = [
         'match_id', 'parent_id', 'proposed_by', 'responder_id',
+        'original_slot_id', 'proposed_slot_id',
         'original_time', 'proposed_time', 'status', 'expires_at', 'responded_at',
     ];
 
@@ -34,6 +35,16 @@ class RescheduleProposal extends Model
     public function responder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'responder_id');
+    }
+
+    public function originalSlot(): BelongsTo
+    {
+        return $this->belongsTo(TimeSlot::class, 'original_slot_id');
+    }
+
+    public function proposedSlot(): BelongsTo
+    {
+        return $this->belongsTo(TimeSlot::class, 'proposed_slot_id');
     }
 
     public function scopePending(Builder $query): Builder

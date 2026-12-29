@@ -49,6 +49,25 @@ Route::middleware('auth')->group(function () {
 
 
 
+// ---- F6 Scheduling & Availability (needed for F19 Reschedule Negotiation)
+Route::middleware('auth')->group(function () {
+    Route::get('/tournaments/{tournament}/availability', [\App\Http\Controllers\AvailabilityController::class, 'index'])
+        ->name('availability.index');
+    Route::post('/tournaments/{tournament}/availability', [\App\Http\Controllers\AvailabilityController::class, 'store'])
+        ->name('availability.store');
+});
+
+Route::middleware(['auth', 'role:organizer'])->group(function () {
+    Route::get('/tournaments/{tournament}/schedule', [\App\Http\Controllers\ScheduleController::class, 'index'])
+        ->name('schedule.index');
+    Route::post('/tournaments/{tournament}/schedule/assign', [\App\Http\Controllers\ScheduleController::class, 'assign'])
+        ->name('schedule.assign');
+    Route::post('/tournaments/{tournament}/schedule/stations', [\App\Http\Controllers\ScheduleController::class, 'storeStation'])
+        ->name('schedule.stations.store');
+    Route::post('/tournaments/{tournament}/schedule/time-slots', [\App\Http\Controllers\ScheduleController::class, 'storeTimeSlot'])
+        ->name('schedule.time-slots.store');
+});
+
 // ---- F18 Prize and Points Ledger
 require __DIR__.'/ledger.php';
 

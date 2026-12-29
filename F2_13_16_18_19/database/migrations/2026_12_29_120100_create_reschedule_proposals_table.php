@@ -15,6 +15,8 @@ return new class extends Migration
             $table->foreignId('parent_id')->nullable()->constrained('reschedule_proposals')->nullOnDelete();
             $table->foreignId('proposed_by')->constrained('users')->cascadeOnDelete();
             $table->foreignId('responder_id')->constrained('users')->cascadeOnDelete();
+            $table->unsignedBigInteger('original_slot_id');
+            $table->unsignedBigInteger('proposed_slot_id');
             $table->dateTime('original_time');
             $table->dateTime('proposed_time');
             $table->string('status', 12)->default('pending'); // pending|accepted|countered|declined|expired

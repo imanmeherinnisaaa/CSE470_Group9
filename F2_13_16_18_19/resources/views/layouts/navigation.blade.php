@@ -21,8 +21,11 @@
                     <x-nav-link :href="route('teams.mine')" :active="request()->routeIs('teams.*')">
                         My team
                     </x-nav-link>
-                    <x-notification-bell />
                 </div>
+            </div>
+
+            <div class="flex items-center ms-auto">
+                <x-notification-bell />
             </div>
 
             <!-- Settings Dropdown -->
@@ -82,6 +85,9 @@
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('teams.mine')" :active="request()->routeIs('teams.*')">
                 My team
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('notifications.index')" :active="request()->routeIs('notifications.*')">
+                Notifications
             </x-responsive-nav-link>
         </div>
 

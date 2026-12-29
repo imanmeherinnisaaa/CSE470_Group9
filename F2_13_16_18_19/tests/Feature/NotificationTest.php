@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\AppNotification;
 use App\Models\Entry;
+use App\Models\GameMatch;
+use App\Models\Round;
 use App\Models\Team;
 use App\Models\Tournament;
 use App\Models\User;
@@ -117,22 +119,84 @@ class NotificationTest extends TestCase
         $this->assertDatabaseHas('app_notifications', ['user_id' => $captain->id, 'message' => 'team']);
     }
 
-    public function test_conflicting_match_notifies_both_players(): void
+    public function test_match_ready_notifies_both_players(): void
     {
-        $matchClass = 'App\\Models\\GameMatch';
-        if (! class_exists($matchClass)) {
-            $this->markTestSkipped('GameMatch does not exist yet (F4/F6/F8). Runs automatically once it does.');
-        }
-
         $tournament = Tournament::forceCreate(['name' => 'Cup', 'status' => 'registration']);
         $a = Entry::create(['tournament_id' => $tournament->id, 'user_id' => User::factory()->create()->id, 'status' => Entry::CONFIRMED]);
         $b = Entry::create(['tournament_id' => $tournament->id, 'user_id' => User::factory()->create()->id, 'status' => Entry::CONFIRMED]);
 
-        $match = $matchClass::forceCreate([
+        $round = Round::forceCreate(['tournament_id' => $tournament->id, 'number' => 1, 'name' => 'Round 1']);
+        $match = GameMatch::forceCreate([
             'tournament_id' => $tournament->id,
-            'entry_a_id'    => $a->id,
-            'entry_b_id'    => $b->id,
-            'status'        => 'scheduled',
+            'round_id'      => $round->id,
+            'match_number'  => 1,
+            'entry1_id'     => $a->id,
+            'entry2_id'     => $b->id,
+            'status'        => 'pending',
+        ]);
+
+        $match->update(['status' => 'ready']);
+
+        $this->assertSame(
+            2,
+            AppNotification::where('match_id', $match->id)->where('type', AppNotification::MATCH_READY)->count()
+        );
+    }
+
+    public function test_opponent_checked_in_notifies_only_opponent_and_reset_does_not_notify(): void
+    {
+        $tournament = Tournament::forceCreate(['name' => 'Cup', 'status' => 'registration']);
+        $playerA = User::factory()->create();
+        $playerB = User::factory()->create();
+        $a = Entry::create(['tournament_id' => $tournament->id, 'user_id' => $playerA->id, 'status' => Entry::CONFIRMED]);
+        $b = Entry::create(['tournament_id' => $tournament->id, 'user_id' => $playerB->id, 'status' => Entry::CONFIRMED]);
+
+        $round = Round::forceCreate(['tournament_id' => $tournament->id, 'number' => 1, 'name' => 'Round 1']);
+        $match = GameMatch::forceCreate([
+            'tournament_id' => $tournament->id,
+            'round_id'      => $round->id,
+            'match_number'  => 1,
+            'entry1_id'     => $a->id,
+            'entry2_id'     => $b->id,
+            'status'        => 'ready',
+        ]);
+
+        $match->update(['entry1_checked_in_at' => now()]);
+
+        $this->assertDatabaseHas('app_notifications', [
+            'user_id'  => $playerB->id,
+            'type'     => AppNotification::OPPONENT_CHECKED_IN,
+            'match_id' => $match->id,
+        ]);
+        $this->assertDatabaseMissing('app_notifications', [
+            'user_id'  => $playerA->id,
+            'type'     => AppNotification::OPPONENT_CHECKED_IN,
+            'match_id' => $match->id,
+        ]);
+
+        // Clearing check-in (e.g. on reschedule accept) must not emit another notification.
+        $match->update(['entry1_checked_in_at' => null]);
+
+        $this->assertSame(
+            1,
+            AppNotification::where('match_id', $match->id)->where('type', AppNotification::OPPONENT_CHECKED_IN)->count()
+        );
+    }
+
+    public function test_conflicting_match_notifies_both_players(): void
+    {
+        $tournament = Tournament::forceCreate(['name' => 'Cup', 'status' => 'registration']);
+        $a = Entry::create(['tournament_id' => $tournament->id, 'user_id' => User::factory()->create()->id, 'status' => Entry::CONFIRMED]);
+        $b = Entry::create(['tournament_id' => $tournament->id, 'user_id' => User::factory()->create()->id, 'status' => Entry::CONFIRMED]);
+
+        $round = Round::forceCreate(['tournament_id' => $tournament->id, 'number' => 1, 'name' => 'Round 1']);
+        $match = GameMatch::forceCreate([
+            'tournament_id' => $tournament->id,
+            'round_id'      => $round->id,
+            'match_number'  => 1,
+            'entry1_id'     => $a->id,
+            'entry2_id'     => $b->id,
+            'status'        => 'ready',
         ]);
 
         $match->update(['status' => 'conflicting']);

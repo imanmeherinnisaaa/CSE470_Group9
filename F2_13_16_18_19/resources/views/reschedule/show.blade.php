@@ -1,5 +1,10 @@
 <x-app-layout>
-    <x-slot name="header"><h2 class="font-semibold text-xl">Reschedule match #{{ $match->id }}</h2></x-slot>
+    <x-slot name="header">
+        <div class="flex justify-between items-center">
+            <h2 class="font-semibold text-xl">Reschedule match #{{ $match->match_number ?? $match->id }}</h2>
+            <a href="{{ route('tournaments.show', $tournament) }}" class="underline text-sm">Back to tournament</a>
+        </div>
+    </x-slot>
 
     {{-- Presentation only: every rule is enforced by RescheduleService. --}}
     <div class="py-6 max-w-4xl mx-auto sm:px-6 lg:px-8 space-y-4">
@@ -12,7 +17,7 @@
 
         <div class="bg-white shadow rounded p-6 text-sm">
             <div><b>Players:</b> {{ $players->pluck('name')->implode(' vs ') ?: 'Not set yet' }}</div>
-            <div><b>Current time:</b> {{ $match->scheduled_at?->format('d M Y H:i') ?? 'Not scheduled' }}</div>
+            <div><b>Current time:</b> {{ $startsAt?->format('d M Y H:i') ?? 'Not scheduled' }}</div>
             <div><b>Limits:</b> {{ $settings->max_proposals }} proposals, {{ $settings->response_hours }}h to respond, {{ $settings->min_notice_hours }}h minimum notice</div>
         </div>
 
@@ -35,10 +40,15 @@
                                 @csrf @method('PATCH')
                                 <button class="px-4 py-2 border border-red-600 text-red-700 rounded" type="submit">Decline</button>
                             </form>
-                            @if ($remaining > 0)
+                            @if ($remaining > 0 && $slots->isNotEmpty())
                                 <form method="POST" action="{{ route('reschedule.counter', $active) }}" class="flex gap-2">
                                     @csrf
-                                    <input type="datetime-local" name="proposed_time" class="border rounded" required>
+                                    <select name="time_slot_id" class="border rounded" required>
+                                        <option value="">Choose a time slot</option>
+                                        @foreach ($slots as $slot)
+                                            <option value="{{ $slot->id }}">{{ $slot->slot_date }} {{ $slot->start_time }} - {{ $slot->end_time }} | {{ $slot->station?->name ?? 'No station' }}</option>
+                                        @endforeach
+                                    </select>
                                     <button class="px-4 py-2 bg-indigo-600 text-white rounded" type="submit">Counter</button>
                                 </form>
                             @endif
@@ -47,16 +57,32 @@
                         <p class="text-gray-500">Waiting for your opponent to respond.</p>
                     @endif
                 </div>
-            @elseif ($remaining > 0)
+            @elseif ($rescheduleReason)
+                <div class="bg-white shadow rounded p-6 text-sm text-gray-600">{{ $rescheduleReason }}</div>
+            @elseif ($remaining > 0 && $slots->isNotEmpty())
                 <form method="POST" action="{{ route('reschedule.store', $match) }}" class="bg-white shadow rounded p-6 space-y-3">
                     @csrf
                     <h3 class="font-semibold">Propose a new time</h3>
-                    <input type="datetime-local" name="proposed_time" value="{{ old('proposed_time') }}" class="border rounded" required>
+                    <select name="time_slot_id" class="border rounded" required>
+                        <option value="">Choose a time slot</option>
+                        @foreach ($slots as $slot)
+                            <option value="{{ $slot->id }}" @selected(old('time_slot_id') == $slot->id)>{{ $slot->slot_date }} {{ $slot->start_time }} - {{ $slot->end_time }} | {{ $slot->station?->name ?? 'No station' }}</option>
+                        @endforeach
+                    </select>
                     <button class="px-4 py-2 bg-indigo-600 text-white rounded" type="submit">Send proposal</button>
                     <p class="text-xs text-gray-500">{{ $remaining }} proposal(s) left for this match.</p>
                 </form>
+            @elseif ($remaining > 0)
+                <p class="bg-white shadow rounded p-6 text-sm text-gray-600">
+                    No time slot is free for both players.
+                    @if (\Illuminate\Support\Facades\Route::has('availability.index'))
+                        <a class="underline" href="{{ route('availability.index', $tournament) }}">Update your availability</a> or ask the organizer to add slots.
+                    @else
+                        Ask the organizer to add available time slots.
+                    @endif
+                </p>
             @else
-                <p class="text-gray-500">The organizer's proposal limit for this match has been reached.</p>
+                <p class="bg-white shadow rounded p-6 text-sm text-gray-600">The organizer's proposal limit for this match has been reached.</p>
             @endif
         @endif
 

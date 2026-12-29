@@ -15,12 +15,7 @@ class ProposeTimeRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'proposed_time' => ['required', 'date', 'after:now'],
+            'time_slot_id' => ['required', 'integer', 'exists:time_slots,id'],
         ];
-    }
-
-    public function messages(): array
-    {
-        return ['proposed_time.after' => 'The proposed time must be in the future.'];
     }
 }

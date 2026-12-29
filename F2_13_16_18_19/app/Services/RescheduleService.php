@@ -7,6 +7,7 @@ use App\Models\Entry;
 use App\Models\GameMatch;
 use App\Models\RescheduleProposal;
 use App\Models\RescheduleSetting;
+use App\Models\TimeSlot;
 use App\Models\Tournament;
 use App\Models\User;
 use DomainException;
@@ -14,25 +15,24 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 /**
- * F19 Reschedule Negotiation. Requires F16 (NotificationService).
+ * F19 Reschedule Negotiation. Uses F16 (NotificationService) and F6 (SchedulingService).
  *
- * CONTRACT with GameMatch (owned by F4/F6): columns tournament_id, entry_a_id, entry_b_id,
- * scheduled_at (datetime) and status. Players are resolved from the two entries, so team matches
- * are negotiated by the team captains (the same rule F16 uses for notifications).
- * Station / time-slot double-booking from F6 is not re-checked here (see INTEGRATION.md).
+ * A match's time is its F6 time slot, so players negotiate over the organizer's slots.
+ * F6 decides whether a slot is usable (station free, players available, no overlap).
+ * Team matches are negotiated by the team captains.
  */
 class RescheduleService
 {
-    /** A player/team cannot have another match within this many minutes of the new time. */
-    private const CONFLICT_MINUTES = 60;
+    /** Only matches that have two entrants and no result yet can be moved. */
+    private const OPEN_STATUSES = ['pending', 'ready'];
 
-    /** Matches in these states can no longer be rescheduled. */
-    private const LOCKED_STATUSES = ['in_progress', 'completed', 'forfeited', 'cancelled', 'conflicting'];
-
-    public function __construct(private NotificationService $notifications)
-    {
+    public function __construct(
+        private NotificationService $notifications,
+        private SchedulingService $scheduling
+    ) {
     }
 
     // ------------------------------------------------------------------ queries
@@ -41,7 +41,7 @@ class RescheduleService
     public function participants(GameMatch $match): Collection
     {
         return Entry::with('user', 'team.captain')
-            ->whereIn('id', array_filter([$match->entry_a_id, $match->entry_b_id]))
+            ->whereIn('id', array_filter([$match->entry1_id, $match->entry2_id]))
             ->get()
             ->map(fn (Entry $e) => $this->notifications->recipientForEntry($e))
             ->filter()
@@ -74,11 +74,58 @@ class RescheduleService
             ->first();
     }
 
+    /** When the match starts, or null if F6 has not scheduled it. */
+    public function startOf(GameMatch $match): ?Carbon
+    {
+        $slot = $match->time_slot_id ? TimeSlot::find($match->time_slot_id) : null;
+
+        return $slot ? $this->slotStart($slot) : null;
+    }
+
+    public function slotStart(TimeSlot $slot): Carbon
+    {
+        return Carbon::parse($slot->slot_date)->setTimeFromTimeString($slot->start_time);
+    }
+
+    public function slotEnd(TimeSlot $slot): Carbon
+    {
+        return Carbon::parse($slot->slot_date)->setTimeFromTimeString($slot->end_time);
+    }
+
+    /** Reason the match cannot currently be rescheduled, or null if it can. */
+    public function reschedulableProblem(GameMatch $match): ?string
+    {
+        if (! in_array($match->status, self::OPEN_STATUSES, true) || ! $match->entry1_id || ! $match->entry2_id) {
+            return 'This match can no longer be rescheduled.';
+        }
+        if (! $this->startOf($match)?->isFuture()) {
+            return 'Only upcoming scheduled matches can be rescheduled.';
+        }
+
+        return null;
+    }
+
+    /** @return Collection<int, TimeSlot> slots this match could be moved to right now */
+    public function availableSlots(GameMatch $match): Collection
+    {
+        if ($this->reschedulableProblem($match) !== null) {
+            return collect();
+        }
+
+        return TimeSlot::with('station')
+            ->where('tournament_id', $match->tournament_id)
+            ->orderBy('slot_date')
+            ->orderBy('start_time')
+            ->get()
+            ->filter(fn (TimeSlot $slot) => $this->slotProblem($match, $slot) === null)
+            ->values();
+    }
+
     // ------------------------------------------------------------------ actions
 
-    public function propose(GameMatch $match, User $proposer, Carbon $newTime): RescheduleProposal
+    public function propose(GameMatch $match, User $proposer, TimeSlot $slot): RescheduleProposal
     {
-        return DB::transaction(function () use ($match, $proposer, $newTime) {
+        return DB::transaction(function () use ($match, $proposer, $slot) {
             $match = GameMatch::whereKey($match->id)->lockForUpdate()->firstOrFail();
 
             $participants = $this->participants($match);
@@ -95,29 +142,29 @@ class RescheduleService
                 throw new DomainException('There is already an open proposal for this match. Respond to it first.');
             }
             $this->assertUnderLimit($match);
-            $this->validateTime($match, $newTime);
+            $this->assertSlotUsable($match, $slot);
 
             $opponent = $participants->except($proposer->id)->first();
             if (! $opponent) {
                 throw new DomainException('This match does not have two players yet.');
             }
 
-            return $this->createProposal($match, $proposer->id, $opponent->id, $newTime, null);
+            return $this->createProposal($match, $proposer->id, $opponent->id, $slot, null);
         });
     }
 
-    public function counter(RescheduleProposal $proposal, User $responder, Carbon $newTime): RescheduleProposal
+    public function counter(RescheduleProposal $proposal, User $responder, TimeSlot $slot): RescheduleProposal
     {
-        return DB::transaction(function () use ($proposal, $responder, $newTime) {
+        return DB::transaction(function () use ($proposal, $responder, $slot) {
             [$proposal, $match] = $this->lockOpenProposal($proposal, $responder);
 
             $this->assertUnderLimit($match);
-            $this->validateTime($match, $newTime);
+            $this->assertSlotUsable($match, $slot);
 
             $proposal->update(['status' => RescheduleProposal::COUNTERED, 'responded_at' => now()]);
 
             // Roles flip: the responder now proposes back to the original proposer.
-            return $this->createProposal($match, $responder->id, $proposal->proposed_by, $newTime, $proposal->id);
+            return $this->createProposal($match, $responder->id, $proposal->proposed_by, $slot, $proposal->id);
         });
     }
 
@@ -126,13 +173,32 @@ class RescheduleService
         return DB::transaction(function () use ($proposal, $responder) {
             [$proposal, $match] = $this->lockOpenProposal($proposal, $responder);
 
-            // Re-check: the slot may have been taken since the proposal was made.
+            if ((int) $match->time_slot_id !== (int) $proposal->original_slot_id) {
+                throw new DomainException('The organizer has moved this match since the proposal was made.');
+            }
             if ($proposal->proposed_time->lte(now())) {
                 throw new DomainException('That time has already passed.');
             }
-            $this->assertNoConflict($match, $proposal->proposed_time);
 
-            $match->update(['scheduled_at' => $proposal->proposed_time]);
+            // Re-check: the slot may have been taken since the proposal was made.
+            $slot = TimeSlot::find($proposal->proposed_slot_id);
+            if (! $slot) {
+                throw new DomainException('That time slot no longer exists.');
+            }
+            try {
+                $this->scheduling->assignMatch($match, $slot);
+            } catch (ValidationException $e) {
+                throw new DomainException($e->validator->errors()->first());
+            }
+
+            // Check-in opened for the old time no longer applies.
+            $match->refresh()->update([
+                'check_in_deadline'    => null,
+                'entry1_checked_in_at' => null,
+                'entry2_checked_in_at' => null,
+                'forfeit_reason'       => null,
+            ]);
+
             $proposal->update(['status' => RescheduleProposal::ACCEPTED, 'responded_at' => now()]);
 
             Log::info('Reschedule accepted', ['proposal' => $proposal->id, 'match' => $match->id]);
@@ -152,7 +218,7 @@ class RescheduleService
             $proposal->update(['status' => RescheduleProposal::DECLINED, 'responded_at' => now()]);
 
             $this->tell($proposal->proposed_by, $match,
-                "Your proposed time for match #{$match->id} was declined. The original time stands: " . $this->fmt($match->scheduled_at) . '.');
+                "Your proposed time for match #{$match->id} was declined. The original time stands: " . $this->fmt($this->startOf($match)) . '.');
 
             return $proposal->fresh();
         });
@@ -206,8 +272,6 @@ class RescheduleService
             throw new DomainException('This proposal has already been answered.');
         }
         if ($proposal->expires_at->lte(now())) {
-            $proposal->update(['status' => RescheduleProposal::EXPIRED]);
-            // Saved before throwing is lost on rollback; expireOverdue() will mark it, which is fine.
             throw new DomainException('This proposal has expired. The original time stands.');
         }
         $this->assertReschedulable($match);
@@ -215,23 +279,29 @@ class RescheduleService
         return [$proposal, $match];
     }
 
-    private function createProposal(GameMatch $match, int $fromId, int $toId, Carbon $newTime, ?int $parentId): RescheduleProposal
+    private function createProposal(GameMatch $match, int $fromId, int $toId, TimeSlot $slot, ?int $parentId): RescheduleProposal
     {
-        $settings = $this->settingsFor($match);
+        $original = $this->startOf($match);
+        $newTime = $this->slotStart($slot);
+
+        // The opponent must answer before the original match starts.
+        $expiresAt = now()->addHours($this->settingsFor($match)->response_hours)->min($original);
 
         $proposal = RescheduleProposal::create([
-            'match_id'      => $match->id,
-            'parent_id'     => $parentId,
-            'proposed_by'   => $fromId,
-            'responder_id'  => $toId,
-            'original_time' => $match->scheduled_at,
-            'proposed_time' => $newTime,
-            'status'        => RescheduleProposal::PENDING,
-            'expires_at'    => now()->addHours($settings->response_hours),
+            'match_id'         => $match->id,
+            'parent_id'        => $parentId,
+            'proposed_by'      => $fromId,
+            'responder_id'     => $toId,
+            'original_slot_id' => $match->time_slot_id,
+            'proposed_slot_id' => $slot->id,
+            'original_time'    => $original,
+            'proposed_time'    => $newTime,
+            'status'           => RescheduleProposal::PENDING,
+            'expires_at'       => $expiresAt,
         ]);
 
         $this->tell($toId, $match,
-            "A new time was proposed for match #{$match->id}: " . $this->fmt($newTime) . '. Respond before ' . $this->fmt($proposal->expires_at) . '.');
+            "A new time was proposed for match #{$match->id}: " . $this->fmt($newTime) . '. Respond before ' . $this->fmt($expiresAt) . '.');
 
         return $proposal;
     }
@@ -248,11 +318,8 @@ class RescheduleService
 
     private function assertReschedulable(GameMatch $match): void
     {
-        if (in_array($match->status, self::LOCKED_STATUSES, true)) {
-            throw new DomainException('This match can no longer be rescheduled.');
-        }
-        if ($match->scheduled_at === null || $match->scheduled_at->lte(now())) {
-            throw new DomainException('Only upcoming scheduled matches can be rescheduled.');
+        if ($problem = $this->reschedulableProblem($match)) {
+            throw new DomainException($problem);
         }
     }
 
@@ -263,42 +330,44 @@ class RescheduleService
         }
     }
 
-    private function validateTime(GameMatch $match, Carbon $newTime): void
+    private function assertSlotUsable(GameMatch $match, TimeSlot $slot): void
+    {
+        if ($problem = $this->slotProblem($match, $slot)) {
+            throw new DomainException($problem);
+        }
+    }
+
+    /** Why the match cannot move to this slot, or null if it can. */
+    private function slotProblem(GameMatch $match, TimeSlot $slot): ?string
     {
         $settings = $this->settingsFor($match);
         $tournament = Tournament::findOrFail($match->tournament_id);
+        $start = $this->slotStart($slot);
+        $end = $this->slotEnd($slot);
 
-        if ($newTime->lt(now()->addHours($settings->min_notice_hours))) {
-            throw new DomainException("The new time must be at least {$settings->min_notice_hours} hour(s) from now.");
+        if ((int) $slot->id === (int) $match->time_slot_id) {
+            return 'The match is already in that time slot.';
         }
-        if ($newTime->equalTo($match->scheduled_at)) {
-            throw new DomainException('The proposed time is the same as the current time.');
+        if ($start->lt(now()->addHours($settings->min_notice_hours))) {
+            return "The new time must be at least {$settings->min_notice_hours} hour(s) from now.";
         }
-        // F1 tournament dates define the schedule window when they are set.
-        if ($tournament->starts_at && $newTime->lt($tournament->starts_at)) {
-            throw new DomainException('The new time is before the tournament start.');
+        if ($tournament->starts_at && $start->lt($tournament->starts_at)) {
+            return 'The new time is before the tournament start.';
         }
-        if ($tournament->ends_at && $newTime->gt($tournament->ends_at)) {
-            throw new DomainException('The new time is after the tournament end.');
+        if ($tournament->ends_at && ($start->gt($tournament->ends_at) || $end->gt($tournament->ends_at))) {
+            return 'The new time is after the tournament end.';
         }
 
-        $this->assertNoConflict($match, $newTime);
-    }
+        // Dry run of F6's own checks: always rolled back, so nothing is saved.
+        DB::beginTransaction();
+        try {
+            $this->scheduling->assignMatch($match, $slot);
 
-    private function assertNoConflict(GameMatch $match, Carbon $time): void
-    {
-        $entryIds = array_filter([$match->entry_a_id, $match->entry_b_id]);
-
-        $clash = GameMatch::where('id', '!=', $match->id)
-            ->whereBetween('scheduled_at', [
-                $time->copy()->subMinutes(self::CONFLICT_MINUTES),
-                $time->copy()->addMinutes(self::CONFLICT_MINUTES),
-            ])
-            ->where(fn ($q) => $q->whereIn('entry_a_id', $entryIds)->orWhereIn('entry_b_id', $entryIds))
-            ->exists();
-
-        if ($clash) {
-            throw new DomainException('One of the players already has another match close to that time.');
+            return null;
+        } catch (ValidationException $e) {
+            return $e->validator->errors()->first();
+        } finally {
+            DB::rollBack();
         }
     }
 

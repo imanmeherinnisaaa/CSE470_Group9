@@ -7,11 +7,11 @@ use App\Http\Requests\RescheduleSettingsRequest;
 use App\Models\GameMatch;
 use App\Models\RescheduleProposal;
 use App\Models\RescheduleSetting;
+use App\Models\TimeSlot;
 use App\Models\Tournament;
 use App\Services\RescheduleService;
 use DomainException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 
 /**
  * F19. Thin controller: all rules live in RescheduleService. Routes are wrapped in 'auth'.
@@ -31,23 +31,26 @@ class RescheduleController extends Controller
         abort_unless($isOrganizer || $this->reschedule->isParticipant($gameMatch, $user), 403);
 
         return view('reschedule.show', [
-            'match'       => $gameMatch,
-            'tournament'  => $tournament,
-            'players'     => $this->reschedule->participants($gameMatch),
-            'active'      => $this->reschedule->activeProposal($gameMatch),
-            'history'     => RescheduleProposal::with('proposer')->where('match_id', $gameMatch->id)->latest('id')->get(),
-            'remaining'   => $this->reschedule->remainingProposals($gameMatch),
-            'settings'    => RescheduleSetting::forTournament($tournament),
-            'isOrganizer' => $isOrganizer,
-            'isPlayer'    => $this->reschedule->isParticipant($gameMatch, $user),
-            'userId'      => $user->id,
+            'match'            => $gameMatch,
+            'startsAt'         => $this->reschedule->startOf($gameMatch),
+            'slots'            => $this->reschedule->availableSlots($gameMatch),
+            'rescheduleReason' => $this->reschedule->reschedulableProblem($gameMatch),
+            'tournament'       => $tournament,
+            'players'          => $this->reschedule->participants($gameMatch),
+            'active'           => $this->reschedule->activeProposal($gameMatch),
+            'history'          => RescheduleProposal::with('proposer')->where('match_id', $gameMatch->id)->latest('id')->get(),
+            'remaining'        => $this->reschedule->remainingProposals($gameMatch),
+            'settings'         => RescheduleSetting::forTournament($tournament),
+            'isOrganizer'      => $isOrganizer,
+            'isPlayer'         => $this->reschedule->isParticipant($gameMatch, $user),
+            'userId'           => $user->id,
         ]);
     }
 
     public function store(ProposeTimeRequest $request, GameMatch $gameMatch)
     {
         return $this->attempt(
-            fn () => $this->reschedule->propose($gameMatch, $request->user(), Carbon::parse($request->validated('proposed_time'))),
+            fn () => $this->reschedule->propose($gameMatch, $request->user(), TimeSlot::findOrFail($request->validated('time_slot_id'))),
             $gameMatch->id,
             'Proposal sent to your opponent.'
         );
@@ -56,7 +59,7 @@ class RescheduleController extends Controller
     public function counter(ProposeTimeRequest $request, RescheduleProposal $proposal)
     {
         return $this->attempt(
-            fn () => $this->reschedule->counter($proposal, $request->user(), Carbon::parse($request->validated('proposed_time'))),
+            fn () => $this->reschedule->counter($proposal, $request->user(), TimeSlot::findOrFail($request->validated('time_slot_id'))),
             $proposal->match_id,
             'Counter-proposal sent.'
         );
