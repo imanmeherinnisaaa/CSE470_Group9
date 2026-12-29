@@ -6,3 +6,7 @@ use Illuminate\Support\Facades\Artisan;
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+\Illuminate\Support\Facades\Schedule::command('entries:promote-waitlist')->everyMinute();
+\Illuminate\Support\Facades\Schedule::command('rosters:sync-locks')->everyMinute();
+\Illuminate\Support\Facades\Schedule::command('tourneyforge:process-forfeits')->everyMinute()->withoutOverlapping();
