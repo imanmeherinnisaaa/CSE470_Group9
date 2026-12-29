@@ -163,6 +163,11 @@
                    style="display:inline-block;background:#4f46e5;color:#ffffff;padding:10px 18px;border-radius:6px;font-weight:bold;text-decoration:none;">
                     Manage Schedule
                 </a>
+                
+                <a href="{{ route('participants.index', $tournament) }}"
+                   style="display:inline-block;background:#b91c1c;color:#ffffff;padding:10px 18px;border-radius:6px;font-weight:bold;text-decoration:none;">
+                    Manage Participants
+                </a>
 
                 <a href="{{ route('tournaments.edit', $tournament) }}"
                    style="display:inline-block;background:#d97706;color:#ffffff;padding:10px 18px;border-radius:6px;font-weight:bold;text-decoration:none;">
