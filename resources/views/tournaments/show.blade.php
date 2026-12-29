@@ -1,241 +1,165 @@
-
 <x-app-layout>
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-gray-800">
-            Tournament Details - {{ $tournament->name }}
+            {{ $tournament->name }}
         </h2>
     </x-slot>
 
-    <div class="max-w-5xl mx-auto py-8 px-4 space-y-6">
+    <div class="tf-page">
 
-        {{-- Success message --}}
+        <div class="tf-banner">
+            <span class="tf-tag">{{ ucfirst($tournament->status) }}</span>
+            <h1 style="margin-top:12px;">{{ $tournament->name }}</h1>
+            <p>{{ $tournament->game }} | {{ $tournament->formatLabel() }}</p>
+        </div>
+
         @if (session('status'))
-            <div class="bg-green-100 text-green-800 p-3 rounded">
+            <div class="tf-panel text-green-700">
                 {{ session('status') }}
             </div>
         @endif
 
-        {{-- Error messages --}}
         @if ($errors->any())
-            <div class="bg-red-100 text-red-800 p-3 rounded">
+            <div class="tf-panel text-red-700">
                 @foreach ($errors->all() as $error)
                     <p>{{ $error }}</p>
                 @endforeach
             </div>
         @endif
 
-        {{-- Tournament information --}}
-        <div class="bg-white rounded shadow p-6 space-y-3">
+        <div class="tf-panel">
+            <h3 class="tf-heading">Tournament Information</h3>
 
-            <h3 class="text-2xl font-bold text-gray-800">
-                {{ $tournament->name }}
-            </h3>
+            <div class="tf-grid">
+                <p><b>Game:</b> {{ $tournament->game }}</p>
+                <p><b>Format:</b> {{ $tournament->formatLabel() }}</p>
+                <p><b>Status:</b> {{ ucfirst($tournament->status) }}</p>
+                <p><b>Participants:</b> {{ $confirmed->count() }} / {{ $tournament->max_participants }}</p>
+                <p><b>Minimum:</b> {{ $tournament->min_participants }}</p>
+                <p><b>Maximum:</b> {{ $tournament->max_participants }}</p>
+                <p><b>Match type:</b> Best of {{ $tournament->best_of }}</p>
 
-            <p>
-                <strong>Game:</strong>
-                {{ $tournament->game }}
-            </p>
+                @if ($tournament->format === 'swiss')
+                    <p><b>Swiss rounds:</b> {{ $tournament->swiss_rounds }}</p>
+                @endif
 
-            <p>
-                <strong>Format:</strong>
-                {{ $tournament->formatLabel() }}
-            </p>
+                <p><b>Estimated matches:</b> {{ $estimate }}</p>
 
-            <p>
-                <strong>Status:</strong>
-                {{ ucfirst($tournament->status) }}
-            </p>
+                <p>
+                    <b>Registration:</b>
+                    {{ $tournament->registration_opens_at?->format('d M Y, h:i A') ?? 'Not specified' }}
+                    –
+                    {{ $tournament->registration_closes_at?->format('d M Y, h:i A') ?? 'Not specified' }}
+                </p>
 
-            <p>
-                <strong>Participants:</strong>
-                {{ $confirmed->count() }} / {{ $tournament->max_participants }}
-            </p>
-
-            <p>
-                <strong>Minimum Participants:</strong>
-                {{ $tournament->min_participants }}
-            </p>
-
-            <p>
-                <strong>Maximum Participants:</strong>
-                {{ $tournament->max_participants }}
-            </p>
-
-            <p>
-                <strong>Registration Opens:</strong>
-                {{ $tournament->registration_opens_at
-                    ? $tournament->registration_opens_at->format('d M Y, h:i A')
-                    : 'Not specified' }}
-            </p>
-
-            <p>
-                <strong>Registration Closes:</strong>
-                {{ $tournament->registration_closes_at
-                    ? $tournament->registration_closes_at->format('d M Y, h:i A')
-                    : 'Not specified' }}
-            </p>
-
-            <p>
-                <strong>Start Date:</strong>
-                {{ $tournament->starts_at
-                    ? $tournament->starts_at->format('d M Y, h:i A')
-                    : 'Not specified' }}
-            </p>
-
-            <p>
-                <strong>End Date:</strong>
-                {{ $tournament->ends_at
-                    ? $tournament->ends_at->format('d M Y, h:i A')
-                    : 'Not specified' }}
-            </p>
-
-            <p>
-                <strong>Estimated Matches:</strong>
-                {{ $estimate }}
-            </p>
+                <p>
+                    <b>Schedule:</b>
+                    {{ $tournament->starts_at?->format('d M Y, h:i A') ?? 'Not specified' }}
+                    –
+                    {{ $tournament->ends_at?->format('d M Y, h:i A') ?? 'Not specified' }}
+                </p>
+            </div>
 
             @if ($tournament->rules)
-                <div class="pt-3 border-t">
-                    <h4 class="font-bold mb-2">Tournament Rules</h4>
-                    <p class="whitespace-pre-line">
-                        {{ $tournament->rules }}
-                    </p>
+                <div class="mt-4">
+                    <b>Tournament Rules</b>
+                    <p class="whitespace-pre-line tf-muted">{{ $tournament->rules }}</p>
                 </div>
             @endif
-
         </div>
 
-        {{-- Navigation and action buttons --}}
-        <div class="flex flex-wrap gap-3">
+        <div class="tf-panel">
+            <h3 class="tf-heading">Tournament Actions</h3>
 
-<<<<<<< HEAD
-=======
-            <a href="{{ route('tournaments.entry.show', $tournament) }}"
-               class="px-4 py-2 font-semibold rounded"
-               style="background-color: #1f2937; color: white;">
-                Entry
-            </a>
+            <div class="tf-actions">
 
-            <a href="{{ route('checkin.index', $tournament) }}"
-               class="px-4 py-2 font-semibold rounded"
-               style="background-color: #374151; color: white;">
-                Check-in
-            </a>
-            {{-- Back --}}
->>>>>>> origin/fatema/rating-standings
-            <a href="{{ route('tournaments.index') }}"
-               style="display:inline-block;background:#374151;color:#ffffff;padding:10px 18px;border-radius:6px;font-weight:bold;text-decoration:none;">
-                Back to Tournaments
-            </a>
+                @if (auth()->check() && in_array(auth()->user()->role, ['player', 'team_captain'], true)
+                    && auth()->id() !== $tournament->organizer_id)
 
-            @if (in_array($tournament->format, ['single_elimination', 'double_elimination'], true))
-                <a href="{{ route('bracket.show', $tournament) }}"
-                   style="display:inline-block;background:#7c3aed;color:#ffffff;padding:10px 18px;border-radius:6px;font-weight:bold;text-decoration:none;">
-                    View Bracket
-                </a>
-            @endif
+                    <a class="tf-btn" href="{{ route('tournaments.entry.show', $tournament) }}">
+                        Enter Tournament
+                    </a>
 
-            {{-- Player actions --}}
-            @if (auth()->check()
-                && in_array(auth()->user()->role, ['player', 'team_captain'], true)
-                && auth()->id() !== $tournament->organizer_id)
+                    <a class="tf-btn" href="{{ route('checkin.index', $tournament) }}">
+                        Check-in
+                    </a>
 
-                <a href="{{ route('tournaments.entry.show', $tournament) }}"
-                   style="display:inline-block;background:#2563eb;color:#ffffff;padding:10px 18px;border-radius:6px;font-weight:bold;text-decoration:none;">
-                    Enter Tournament
-                </a>
+                    @if ($confirmed->contains(function ($entry) {
+                        return $entry->user_id === auth()->id();
+                    }))
+                        <a class="tf-btn" href="{{ route('availability.index', $tournament) }}">
+                            Submit Availability
+                        </a>
+                    @endif
 
-                @if ($confirmed->contains(function ($entry) {
-                    return $entry->user_id === auth()->id();
-                }))
-                    <a href="{{ route('availability.index', $tournament) }}"
-                       style="display:inline-block;background:#15803d;color:#ffffff;padding:10px 18px;border-radius:6px;font-weight:bold;text-decoration:none;">
-                        Submit Availability
+                @endif
+
+                @if (in_array($tournament->format, ['single_elimination', 'double_elimination'], true))
+                    <a class="tf-btn" href="{{ route('bracket.show', $tournament) }}">
+                        View Bracket
                     </a>
                 @endif
 
-            @endif
+                @if (auth()->check() && auth()->id() === $tournament->organizer_id)
 
-            {{-- Organizer actions --}}
-            @if (auth()->check() && auth()->id() === $tournament->organizer_id)
+                    <a class="tf-btn" href="{{ route('schedule.index', $tournament) }}">
+                        Manage Schedule
+                    </a>
 
-                <a href="{{ route('schedule.index', $tournament) }}"
-                   style="display:inline-block;background:#4f46e5;color:#ffffff;padding:10px 18px;border-radius:6px;font-weight:bold;text-decoration:none;">
-                    Manage Schedule
-                </a>
-                
-                <a href="{{ route('participants.index', $tournament) }}"
-                   style="display:inline-block;background:#b91c1c;color:#ffffff;padding:10px 18px;border-radius:6px;font-weight:bold;text-decoration:none;">
-                    Manage Participants
-                </a>
+                    <a class="tf-btn" href="{{ route('participants.index', $tournament) }}">
+                        Manage Participants
+                    </a>
 
-                <a href="{{ route('tournaments.edit', $tournament) }}"
-                   style="display:inline-block;background:#d97706;color:#ffffff;padding:10px 18px;border-radius:6px;font-weight:bold;text-decoration:none;">
-                    Edit Tournament
-                </a>
+                    <a class="tf-btn tf-secondary" href="{{ route('tournaments.edit', $tournament) }}">
+                        Edit Tournament
+                    </a>
 
-                @if (in_array($tournament->format, ['single_elimination', 'double_elimination'], true))
+                    @if (in_array($tournament->format, ['single_elimination', 'double_elimination'], true))
+                        <form method="POST" action="{{ route('bracket.generate', $tournament) }}">
+                            @csrf
+                            <button class="tf-btn" type="submit">
+                                Generate / Regenerate Bracket
+                            </button>
+                        </form>
+                    @endif
 
                     <form method="POST"
-                          action="{{ route('bracket.generate', $tournament) }}">
+                          action="{{ route('tournaments.destroy', $tournament) }}"
+                          onsubmit="return confirm('Are you sure you want to delete this tournament?')">
                         @csrf
-
-                        <button type="submit"
-                                style="display:inline-block;background:#6d28d9;color:#ffffff;padding:10px 18px;border:0;border-radius:6px;font-weight:bold;cursor:pointer;">
-                            Generate / Regenerate Bracket
+                        @method('DELETE')
+                        <button class="tf-btn tf-danger" type="submit">
+                            Delete Tournament
                         </button>
                     </form>
 
                 @endif
 
-                <form method="POST"
-                      action="{{ route('tournaments.destroy', $tournament) }}"
-                      onsubmit="return confirm('Are you sure you want to delete this tournament?')">
-                    @csrf
-                    @method('DELETE')
+            </div>
 
-                    <button type="submit"
-                            style="display:inline-block;background:#dc2626;color:#ffffff;padding:10px 18px;border:0;border-radius:6px;font-weight:bold;cursor:pointer;">
-                        Delete Tournament
-                    </button>
-                </form>
-
-            @endif
-
+            <a class="tf-btn tf-secondary" href="{{ route('tournaments.index') }}">
+                Back to Tournaments
+            </a>
         </div>
 
-        {{-- Confirmed participants --}}
-        <div class="bg-white rounded shadow p-6">
-
-            <h3 class="text-xl font-bold mb-4">
-                Confirmed Participants
-            </h3>
+        <div class="tf-panel">
+            <h3 class="tf-heading">Confirmed Participants ({{ $confirmed->count() }})</h3>
 
             @forelse ($confirmed as $entry)
-                <p class="border-b py-2">
-                    {{ $entry->display_name }}
-                </p>
+                <p class="border-b py-2">{{ $entry->display_name }}</p>
             @empty
-                <p>No confirmed participants yet.</p>
+                <p class="tf-muted">No confirmed participants yet.</p>
             @endforelse
-
         </div>
 
-        {{-- Waitlist --}}
-        <div class="bg-white rounded shadow p-6">
-
-            <h3 class="text-xl font-bold mb-4">
-                Waitlist
-            </h3>
+        <div class="tf-panel">
+            <h3 class="tf-heading">Waitlist ({{ $waitlist->count() }})</h3>
 
             @forelse ($waitlist as $entry)
-                <p class="border-b py-2">
-                    {{ $entry->display_name }}
-                </p>
+                <p class="border-b py-2">{{ $entry->display_name }}</p>
             @empty
-                <p>No one is on the waitlist.</p>
+                <p class="tf-muted">No one is on the waitlist.</p>
             @endforelse
-
         </div>
 
     </div>

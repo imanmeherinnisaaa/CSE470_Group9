@@ -1,11 +1,20 @@
 <x-app-layout>
-    <x-slot name="header"><h2 class="font-semibold text-xl">Edit {{ $tournament->name }}</h2></x-slot>
-    <div class="py-6 max-w-4xl mx-auto sm:px-6 lg:px-8">
-        <form method="POST" action="{{ route('tournaments.update', $tournament) }}" class="bg-white p-6 shadow rounded space-y-4">
+    <x-slot name="header">
+        <h2 class="font-semibold text-xl text-gray-800">Edit Tournament</h2>
+    </x-slot>
+    <div class="tf-page">
+        <div class="tf-banner">
+            <h1>Edit Tournament</h1>
+            <p>Configure tournament settings and competition rules.</p>
+        </div>
+        <form method="POST" action="{{ route('tournaments.update', $tournament) }}" class="tf-panel space-y-4">
             @csrf
             @method('PUT')
             @include('tournaments._form')
-            <button class="px-4 py-2 bg-gray-800 text-white rounded">Save changes</button>
+            <div class="tf-actions">
+                <button type="submit" class="tf-btn">Save Changes</button>
+                <a class="tf-btn tf-secondary" href="{{ route('tournaments.index') }}">Cancel</a>
+            </div>
         </form>
     </div>
 </x-app-layout>

@@ -1,24 +1,45 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex justify-between items-center">
-            <h2 class="font-semibold text-xl">Tournaments</h2>
-            @if (auth()->user()->role === 'organizer')
-                <a href="{{ route('tournaments.create') }}" class="px-3 py-1 bg-gray-800 text-white rounded">New tournament</a>
+        <h2 class="font-semibold text-xl text-gray-800">Tournaments</h2>
+    </x-slot>
+
+    <div class="tf-page">
+        <div class="tf-banner">
+            <h1>Tournament Center</h1>
+            <p>Browse tournaments and access competition management.</p>
+        </div>
+
+        @if(session('status'))
+            <div class="tf-panel text-green-700">{{ session('status') }}</div>
+        @endif
+
+        <div class="tf-actions">
+            @if(auth()->user()->role === 'organizer')
+                <a class="tf-btn" href="{{ route('tournaments.create') }}">
+                    + Create Tournament
+                </a>
             @endif
         </div>
-    </x-slot>
-    <div class="py-6 max-w-5xl mx-auto sm:px-6 lg:px-8">
-        @if (session('status')) <div class="mb-4 p-3 bg-green-100 rounded">{{ session('status') }}</div> @endif
-        <div class="bg-white shadow rounded divide-y">
-            @forelse ($tournaments as $t)
-                <a href="{{ route('tournaments.show', $t) }}" class="block p-4 hover:bg-gray-50">
-                    <div class="font-semibold">{{ $t->name }}</div>
-                    <div class="text-sm text-gray-500">{{ $t->game }} · {{ $t->formatLabel() }} · {{ $t->status }}</div>
+
+        <div class="tf-grid">
+            @forelse($tournaments as $t)
+                <a class="tf-panel tf-card-link"
+                   href="{{ route('tournaments.show', $t) }}">
+                    <span class="tf-tag">{{ ucfirst($t->status) }}</span>
+                    <h3 class="tf-heading" style="margin-top:12px;">
+                        {{ $t->name }}
+                    </h3>
+                    <p class="tf-muted">{{ $t->game }} | {{ $t->formatLabel() }}</p>
+                    <p class="text-blue-700 font-semibold mt-4">View tournament &rarr;</p>
                 </a>
             @empty
-                <p class="p-4 text-gray-500">No tournaments yet.</p>
+                <div class="tf-panel">
+                    <h3 class="tf-heading">No tournaments yet</h3>
+                    <p class="tf-muted">Tournaments will appear here once created.</p>
+                </div>
             @endforelse
         </div>
+
         <div class="mt-4">{{ $tournaments->links() }}</div>
     </div>
 </x-app-layout>
