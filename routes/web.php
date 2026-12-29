@@ -124,3 +124,4 @@ Route::middleware('auth')->get('/leaderboard',
 require __DIR__.'/auth.php';
 require __DIR__.'/features.php';
 require __DIR__.'/repair.php';
+require __DIR__.'/report.php';
