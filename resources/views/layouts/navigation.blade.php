@@ -24,6 +24,13 @@
 <x-nav-link :href="route('teams.mine')" :active="request()->routeIs('teams.*')">
                         My team
                     </x-nav-link>
+                    <x-nav-link :href="route('notifications.index')" :active="request()->routeIs('notifications.*')">
+                        Notifications
+                        @php($navUnread = \App\Models\AppNotification::forUser(Auth::id())->unread()->count())
+                        @if ($navUnread > 0)
+                            <span class="ms-1 inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-bold leading-none text-white bg-red-600 rounded-full">{{ $navUnread }}</span>
+                        @endif
+                    </x-nav-link>
                 </div>
             </div>
 
@@ -87,6 +94,12 @@
 </x-responsive-nav-link>
 <x-responsive-nav-link :href="route('teams.mine')" :active="request()->routeIs('teams.*')">
                 My team
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('notifications.index')" :active="request()->routeIs('notifications.*')">
+                Notifications
+                @if ($navUnread > 0)
+                    <span class="ms-1 inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-bold leading-none text-white bg-red-600 rounded-full">{{ $navUnread }}</span>
+                @endif
             </x-responsive-nav-link>
         </div>
 

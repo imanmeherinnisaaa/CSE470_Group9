@@ -305,7 +305,7 @@ class RescheduleService
 
         $slot = TimeSlot::where('tournament_id', $match->tournament_id)
             ->whereDate('slot_date', $time->toDateString())
-            ->where('start_time', $time->format('H:i:s'))
+            ->whereIn('start_time', [$time->format('H:i'), $time->format('H:i:s')])
             ->where('station_id', $current->station_id)
             ->get()
             ->first(function (TimeSlot $candidate) use ($current) {

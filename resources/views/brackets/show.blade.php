@@ -34,6 +34,24 @@
                                                 {{ $match->slotLabel($slot) }}
                                             </div>
                                         @endforeach
+                                        @auth
+                                            @php
+                                                $canReschedule = auth()->id() === $tournament->organizer_id
+                                                    || in_array(auth()->id(), array_filter([
+                                                        $match->entry1?->user_id,
+                                                        $match->entry2?->user_id,
+                                                        $match->entry1?->team?->captain_id,
+                                                        $match->entry2?->team?->captain_id,
+                                                    ]), true);
+                                            @endphp
+                                            @if (!$match->is_bye && $match->entry1_id && $match->entry2_id && $canReschedule)
+                                                <div class="px-2 py-1 border-t bg-gray-50 text-right">
+                                                    <a href="{{ route('reschedule.show', $match) }}" class="text-xs text-indigo-600 hover:underline font-medium">
+                                                        Reschedule
+                                                    </a>
+                                                </div>
+                                            @endif
+                                        @endauth
                                     </div>
                                 @endforeach
                             </div>
