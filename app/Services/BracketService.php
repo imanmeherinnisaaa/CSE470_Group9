@@ -79,6 +79,15 @@ class BracketService
             $this->placeEntry($match->loser_next_match_id, $match->loser_next_slot, $loserId);
         });
     }
+        /**
+     * F12: take an entry out of an unfinished match whose opponent is not known yet.
+     * The slot becomes empty, so when the opponent arrives the normal bye logic lets them through.
+     */
+    public function vacateSlot(GameMatch $match, int $slot): void
+    {
+        $match->update(["entry{$slot}_id" => null, "slot{$slot}_empty" => true]);
+        $this->settle($match);
+    }
 
     // ---------------------------------------------------------------- builders
 
