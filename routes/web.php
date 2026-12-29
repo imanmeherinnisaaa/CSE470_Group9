@@ -125,3 +125,7 @@ require __DIR__.'/auth.php';
 require __DIR__.'/features.php';
 require __DIR__.'/repair.php';
 require __DIR__.'/report.php';
+
+require __DIR__.'/ledger.php';
+
+require __DIR__.'/reschedule.php';
