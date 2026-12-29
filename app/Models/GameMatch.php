@@ -21,6 +21,18 @@ class GameMatch extends Model
         'entry2_checked_in_at' => 'datetime',
         'is_forfeit' => 'boolean',
     ];
+        /** F20: matches of an archived tournament are read-only. */
+    protected static function booted(): void
+    {
+        $guard = function (GameMatch $match) {
+            if (Tournament::whereKey($match->tournament_id)->value('status') === 'archived') {
+                throw new \RuntimeException('This tournament is archived and read-only.');
+            }
+        };
+
+        static::saving($guard);
+        static::deleting($guard);
+    }
 
     public function tournament(): BelongsTo
     {

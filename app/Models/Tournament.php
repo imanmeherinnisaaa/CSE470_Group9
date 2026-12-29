@@ -33,7 +33,21 @@ class Tournament extends Model
         'max_rating' => 'integer',
         'team_size' => 'integer',
     ];
+        /** F20: once archived, the tournament can no longer be changed or deleted. */
+    protected static function booted(): void
+    {
+        static::updating(function (Tournament $t) {
+            if ($t->getOriginal('status') === 'archived') {
+                throw new \RuntimeException('This tournament is archived and read-only.');
+            }
+        });
 
+        static::deleting(function (Tournament $t) {
+            if ($t->status === 'archived') {
+                throw new \RuntimeException('This tournament is archived and read-only.');
+            }
+        });
+    }
     public function organizer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'organizer_id');
