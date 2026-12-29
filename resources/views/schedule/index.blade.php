@@ -176,6 +176,13 @@
                                     style="background:#2563eb;color:white;padding:10px 20px;border-radius:6px;font-weight:bold;">
                                 Assign
                             </button>
+
+                            @if (!$match->is_bye && $match->entry1_id && $match->entry2_id)
+                                <a href="{{ route('reschedule.show', $match) }}"
+                                   style="background:#4f46e5;color:white;padding:10px 20px;border-radius:6px;font-weight:bold;text-align:center;text-decoration:none;">
+                                    Reschedule
+                                </a>
+                            @endif
                         </form>
                     </div>
                 @empty

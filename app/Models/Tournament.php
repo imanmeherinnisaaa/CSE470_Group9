@@ -63,6 +63,16 @@ class Tournament extends Model
         return $this->hasMany(GameMatch::class);
     }
 
+    public function stations(): HasMany
+    {
+        return $this->hasMany(Station::class);
+    }
+
+    public function timeSlots(): HasMany
+    {
+        return $this->hasMany(TimeSlot::class);
+    }
+
     public function isElimination(): bool
     {
         return in_array($this->format, ['single_elimination', 'double_elimination'], true);

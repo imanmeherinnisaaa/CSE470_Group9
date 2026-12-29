@@ -100,6 +100,12 @@
                     </a>
                 @endif
 
+                @auth
+                    <a class="tf-btn" href="{{ route('ledger.show', $tournament) }}">
+                        Prize Ledger
+                    </a>
+                @endauth
+
                 @if (auth()->check() && auth()->id() === $tournament->organizer_id)
 
                     <a class="tf-btn" href="{{ route('schedule.index', $tournament) }}">
