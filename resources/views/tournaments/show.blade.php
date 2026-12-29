@@ -108,8 +108,8 @@
         {{-- Navigation and action buttons --}}
         <div class="flex flex-wrap gap-3">
 
-<<<<<<< HEAD
-=======
+
+
             <a href="{{ route('tournaments.entry.show', $tournament) }}"
                class="px-4 py-2 font-semibold rounded"
                style="background-color: #1f2937; color: white;">
@@ -122,7 +122,7 @@
                 Check-in
             </a>
             {{-- Back --}}
->>>>>>> origin/fatema/rating-standings
+ 
             <a href="{{ route('tournaments.index') }}"
                style="display:inline-block;background:#374151;color:#ffffff;padding:10px 18px;border-radius:6px;font-weight:bold;text-decoration:none;">
                 Back to Tournaments
@@ -132,6 +132,14 @@
                 <a href="{{ route('bracket.show', $tournament) }}"
                    style="display:inline-block;background:#7c3aed;color:#ffffff;padding:10px 18px;border-radius:6px;font-weight:bold;text-decoration:none;">
                     View Bracket
+                </a>
+            @endif
+                        {{-- F20: report --}}
+            @if (in_array($tournament->status, ['completed', 'archived'], true)
+                || (auth()->check() && auth()->id() === $tournament->organizer_id))
+                <a href="{{ route('report.show', $tournament) }}"
+                   style="display:inline-block;background:#0f766e;color:#ffffff;padding:10px 18px;border-radius:6px;font-weight:bold;text-decoration:none;">
+                    Report
                 </a>
             @endif
 
@@ -157,17 +165,17 @@
             @endif
 
             {{-- Organizer actions --}}
-            @if (auth()->check() && auth()->id() === $tournament->organizer_id)
+            @if (auth()->check() && auth()->id() === $tournament->organizer_id && $tournament->status !== 'archived')
 
                 <a href="{{ route('schedule.index', $tournament) }}"
                    style="display:inline-block;background:#4f46e5;color:#ffffff;padding:10px 18px;border-radius:6px;font-weight:bold;text-decoration:none;">
                     Manage Schedule
                 </a>
-                
-                <a href="{{ route('participants.index', $tournament) }}"
+                                <a href="{{ route('participants.index', $tournament) }}"
                    style="display:inline-block;background:#b91c1c;color:#ffffff;padding:10px 18px;border-radius:6px;font-weight:bold;text-decoration:none;">
                     Manage Participants
                 </a>
+
 
                 <a href="{{ route('tournaments.edit', $tournament) }}"
                    style="display:inline-block;background:#d97706;color:#ffffff;padding:10px 18px;border-radius:6px;font-weight:bold;text-decoration:none;">
