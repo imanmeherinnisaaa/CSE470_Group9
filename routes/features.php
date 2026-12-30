@@ -3,8 +3,24 @@
 use App\Http\Controllers\DisputeController;
 use App\Http\Controllers\FlagController;
 use App\Http\Controllers\ModeratorController;
+use App\Http\Controllers\MyMatchesController;
 use App\Http\Controllers\PlayerController;
+use App\Http\Controllers\RegistrationController;
 use Illuminate\Support\Facades\Route;
+
+// My Matches (links every player's matches to result and dispute pages)
+
+Route::middleware('auth')->group(function () {
+    Route::get('/my-matches', [MyMatchesController::class, 'index'])
+        ->name('my-matches.index');
+});
+
+// Organizer: open entry for a tournament
+
+Route::middleware(['auth', 'role:organizer'])->group(function () {
+    Route::post('/tournaments/{tournament}/open-registration', [RegistrationController::class, 'open'])
+        ->name('tournaments.open-registration');
+});
 
 // F9 - Dispute Resolution Workflow
 

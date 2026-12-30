@@ -49,6 +49,18 @@ class Tournament extends Model
         return $this->hasMany(GameMatch::class);
     }
 
+    /** F6: the stations (PCs, consoles) this tournament can use. */
+    public function stations(): HasMany
+    {
+        return $this->hasMany(Station::class);
+    }
+
+    /** F6: the time slots this tournament can play matches in. */
+    public function timeSlots(): HasMany
+    {
+        return $this->hasMany(TimeSlot::class);
+    }
+
     public function isElimination(): bool
     {
         return in_array($this->format, ['single_elimination', 'double_elimination'], true);

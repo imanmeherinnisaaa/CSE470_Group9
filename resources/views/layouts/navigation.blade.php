@@ -18,10 +18,13 @@
                     <x-nav-link :href="route('tournaments.index')" :active="request()->routeIs('tournaments.*')">
                         Tournaments
                     </x-nav-link>
+                    <x-nav-link :href="route('my-matches.index')" :active="request()->routeIs('my-matches.*')">
+                        My Matches
+                    </x-nav-link>
                     <x-nav-link :href="route('leaderboard.index')" :active="request()->routeIs('leaderboard.*')">
-    Leaderboard
-</x-nav-link>
-<x-nav-link :href="route('teams.mine')" :active="request()->routeIs('teams.*')">
+                        Leaderboard
+                    </x-nav-link>
+                    <x-nav-link :href="route('teams.mine')" :active="request()->routeIs('teams.*')">
                         My team
                     </x-nav-link>
                 </div>
@@ -82,10 +85,13 @@
             <x-responsive-nav-link :href="route('tournaments.index')" :active="request()->routeIs('tournaments.*')">
                 Tournaments
             </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('my-matches.index')" :active="request()->routeIs('my-matches.*')">
+                My Matches
+            </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('leaderboard.index')" :active="request()->routeIs('leaderboard.*')">
-    Leaderboard
-</x-responsive-nav-link>
-<x-responsive-nav-link :href="route('teams.mine')" :active="request()->routeIs('teams.*')">
+                Leaderboard
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('teams.mine')" :active="request()->routeIs('teams.*')">
                 My team
             </x-responsive-nav-link>
         </div>
