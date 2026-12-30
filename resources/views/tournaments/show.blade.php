@@ -106,7 +106,15 @@
                     </a>
                 @endauth
 
-                @if (auth()->check() && auth()->id() === $tournament->organizer_id)
+
+                @if (in_array($tournament->status, ['completed', 'archived'], true)
+                    || (auth()->check() && auth()->id() === $tournament->organizer_id))
+                    <a class="tf-btn" href="{{ route('report.show', $tournament) }}">
+                        Report
+                    </a>
+                @endif
+
+                @if (auth()->check() && auth()->id() === $tournament->organizer_id && $tournament->status !== 'archived')
 
                     <a class="tf-btn" href="{{ route('schedule.index', $tournament) }}">
                         Manage Schedule
